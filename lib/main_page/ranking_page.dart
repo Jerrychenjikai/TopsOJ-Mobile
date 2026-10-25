@@ -149,6 +149,48 @@ class PvpLeaderboardWidget extends StatelessWidget {
   }
 }
 
+/// 排行榜状态机：把 page / totalPage / rankingCategory 合并管理。
+/// 任意一个变量的值发生改变，isChanged 就会被置为 true。
+class RankingStateMachine {
+  int _page = 1;
+  int _totalPage = 1;
+  String _rankingCategory = "total points";
+
+  /// 初始为 true，保证第一次进入页面时会拉取数据
+  bool isChanged = true;
+
+  int get page => _page;
+  set page(int value) {
+    if (_page != value) {
+      _page = value;
+      isChanged = true;
+    }
+  }
+
+  int get totalPage => _totalPage;
+  set totalPage(int value) {
+    if (_totalPage != value) {
+      _totalPage = value;
+      isChanged = true;
+    }
+  }
+
+  String get rankingCategory => _rankingCategory;
+  set rankingCategory(String value) {
+    if (_rankingCategory != value) {
+      _rankingCategory = value;
+      _page = 1;
+      isChanged = true;
+    }
+  }
+
+  /// totalPage 是拉取数据的结果而不是触发条件，
+  /// 拉取过程中更新它不应再次把 isChanged 置为 true（否则会多拉一次）。
+  void setTotalPageQuietly(int value) {
+    _totalPage = value;
+  }
+}
+
 class RankingPage extends ConsumerStatefulWidget {
   const RankingPage({super.key});
 
@@ -157,9 +199,9 @@ class RankingPage extends ConsumerStatefulWidget {
 }
 
 class _RankingState extends ConsumerState<RankingPage> {
-  int _page = 1;
-  int _total_page = 1;
-  String _ranking_category = "total points";
+  late Future<void> _rankingFuture;
+
+  final RankingStateMachine _rankingState = RankingStateMachine();
   final List<String> categories = ['total points', 'rating', 'triangulate', 'mental math', 'math pvp'];
 
   // 排行榜专用的背景捕获 Key
@@ -168,16 +210,27 @@ class _RankingState extends ConsumerState<RankingPage> {
   List<Widget> _leaderboard_render_list = [];
   Widget _leaderboard_render = const Center(child: CircularProgressIndicator());
 
+  @override
+  void initState() {
+    super.initState();
+    _rankingFuture = _fetch_ranking_data();
+  }
+
   Future<void> _fetch_ranking_data() async {
-    if (_ranking_category == "math pvp") {
+    // 状态没有变化就不重复拉取
+    if (!_rankingState.isChanged) return;
+    _rankingState.isChanged = false;
+
+    if (_rankingState.rankingCategory == "math pvp") {
       _leaderboard_render = const PvpLeaderboardWidget();
+      LiquidGlassScope.notifyUpdate(context);
       return;
     }
 
     _leaderboard_render_list = [];
 
     try {
-      final response = await fetchRanking(_page, _ranking_category);
+      final response = await fetchRanking(_rankingState.page, _rankingState.rankingCategory);
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonResponse = json.decode(response.body);
@@ -187,8 +240,8 @@ class _RankingState extends ConsumerState<RankingPage> {
           final List<dynamic> users = data['users'];
 
           _leaderboard_render_list = [];
-          int currentRank = (_page - 1) * 30 + 1;
-          _total_page = (data['length'] / 30).ceil();
+          int currentRank = (_rankingState.page - 1) * 30 + 1;
+          _rankingState.setTotalPageQuietly((data['length'] / 30).ceil());
 
           for (var user in users) {
             final String username = user['username'];
@@ -231,11 +284,11 @@ class _RankingState extends ConsumerState<RankingPage> {
             }
 
             String trailingText = points;
-            if (_ranking_category == "total points") {
+            if (_rankingState.rankingCategory == "total points") {
               trailingText += " pts";
-            } else if (_ranking_category == "rating") {
+            } else if (_rankingState.rankingCategory == "rating") {
               trailingText += " rating";
-            } else if (_ranking_category == "triangulate") {
+            } else if (_rankingState.rankingCategory == "triangulate") {
               trailingText += " pixels";
             } else {
               trailingText += " s";
@@ -269,6 +322,7 @@ class _RankingState extends ConsumerState<RankingPage> {
             ],
           );
         } else {
+          _rankingState.isChanged = true;
           final errorMsg = jsonResponse['error'] ?? jsonResponse['message'] ?? '未知错误';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -278,6 +332,7 @@ class _RankingState extends ConsumerState<RankingPage> {
           );
         }
       } else {
+        _rankingState.isChanged = true;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("failed to fetch ranking: ${response.statusCode} ${response.reasonPhrase ?? response.body}"),
@@ -286,6 +341,7 @@ class _RankingState extends ConsumerState<RankingPage> {
         );
       }
     } catch (e) {
+      _rankingState.isChanged = true;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("failed to fetch ranking: error ${e.toString()}"),
@@ -293,6 +349,7 @@ class _RankingState extends ConsumerState<RankingPage> {
         ),
       );
     }
+    LiquidGlassScope.notifyUpdate(context);
   }
 
   @override
@@ -304,11 +361,10 @@ class _RankingState extends ConsumerState<RankingPage> {
       (prev, next) {
         if (next == null) return;
 
-        if (_ranking_category != next) {
-          _ranking_category = next;
-
+        if (_rankingState.rankingCategory != next) {
           setState(() {
-            _fetch_ranking_data();
+            _rankingState.rankingCategory = next;
+            _rankingFuture = _fetch_ranking_data();
           });
         }
 
@@ -319,7 +375,7 @@ class _RankingState extends ConsumerState<RankingPage> {
     );
 
     return FutureBuilder(
-      future: _fetch_ranking_data(),
+      future: _rankingFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(
@@ -357,13 +413,13 @@ class _RankingState extends ConsumerState<RankingPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
-                        if (_page > 1 && _ranking_category != 'math pvp')
+                        if (_rankingState.page > 1 && _rankingState.rankingCategory != 'math pvp')
                           IconButton(
                             icon: const Icon(Icons.arrow_back),
                             onPressed: () {
                               setState(() {
-                                _page--;
-                                _fetch_ranking_data();
+                                _rankingState.page--;
+                                _rankingFuture = _fetch_ranking_data();
                               });
                             },
                           )
@@ -377,7 +433,7 @@ class _RankingState extends ConsumerState<RankingPage> {
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               isExpanded: true,
-                              value: _ranking_category,
+                              value: _rankingState.rankingCategory,
                               hint: const Text('Please choose ranking category'),
                               items: categories.map((String value) {
                                 return DropdownMenuItem<String>(
@@ -387,8 +443,8 @@ class _RankingState extends ConsumerState<RankingPage> {
                               }).toList(),
                               onChanged: (String? newValue) {
                                 setState(() {
-                                  _ranking_category = newValue ?? "total points";
-                                  _fetch_ranking_data();
+                                  _rankingState.rankingCategory = newValue ?? "total points";
+                                  _rankingFuture = _fetch_ranking_data();
                                 });
                               },
                             ),
@@ -397,13 +453,13 @@ class _RankingState extends ConsumerState<RankingPage> {
 
                         const Spacer(),
 
-                        if (_page < _total_page && _ranking_category != 'math pvp')
+                        if (_rankingState.page < _rankingState.totalPage && _rankingState.rankingCategory != 'math pvp')
                           IconButton(
                             icon: const Icon(Icons.arrow_forward),
                             onPressed: () {
                               setState(() {
-                                _page++;
-                                _fetch_ranking_data();
+                                _rankingState.page++;
+                                _rankingFuture = _fetch_ranking_data();
                               });
                             },
                           )

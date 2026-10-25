@@ -11,11 +11,11 @@ import 'package:TopsOJ/problem_page/problem_page.dart';
 
 /// 宽屏分栏阈值（逻辑像素）。
 ///
-/// 左栏固定占 30%。1080 时左栏约 324，接近现在这套手机布局的下限。
+/// 左栏固定占 4%。1080 时左栏约 324，接近现在这套手机布局的下限。
 /// 因此：手机、iPad 竖屏、以及 iPad 把窗口拉窄到这个宽度以下，都是整页；
-/// iPad 横屏全窗口（大约 1080–1366）才是左 30% / 右 70%。
+/// iPad 横屏全窗口（大约 1080–1366）才是左 40% / 右 60%。
 /// 窗口变化时 Flutter 会更新 [MediaQuery]，壳层跟着重建，不需要额外的监听器。
-const double kMainSplitMinWidth = 1080;
+const double kMainSplitMinWidth = 960;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,7 +80,7 @@ class TopsOJ extends StatelessWidget {
 /// 自适应壳层。
 ///
 /// - 窄屏：和原来一样，主界面整页；从主界面或题目列表点开的题目整页盖上来。
-/// - 宽屏：主界面在左 30%，右 70% 空着，直到从主界面点开题目。
+/// - 宽屏：主界面在左 40%，右 60% 空着，直到从主界面点开题目。
 /// - 年度报告、对战、缓存题，以及「不是从主界面进去」的题目，仍是 Navigator.push 的全屏页。
 /// - 窗口变窄：右栏空着就回到主界面；右栏有题就把那道题变成整页。
 ///   窗口再变宽：恢复分栏，题还在右栏。
@@ -143,7 +143,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= kMainSplitMinWidth;
-    final leftWidth = size.width * 0.3;
+    final leftWidth = size.width * 0.4;
     final rightWidth = size.width - leftWidth;
     // 窄屏题目滑入/滑出时主界面留在下面，动画结束后再停掉它的绘制。
     final hideMain =
