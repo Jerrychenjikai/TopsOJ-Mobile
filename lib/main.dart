@@ -15,7 +15,7 @@ import 'package:TopsOJ/problem_page/problem_page.dart';
 /// 因此：手机、iPad 竖屏、以及 iPad 把窗口拉窄到这个宽度以下，都是整页；
 /// iPad 横屏全窗口（大约 1080–1366）才是左 40% / 右 60%。
 /// 窗口变化时 Flutter 会更新 [MediaQuery]，壳层跟着重建，不需要额外的监听器。
-const double kMainSplitMinWidth = 960;
+const double kMainSplitMinWidth = 950;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
