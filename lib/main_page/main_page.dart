@@ -8,7 +8,7 @@ import 'package:TopsOJ/cached_problem_page.dart';
 import 'package:TopsOJ/basic_func.dart';
 import 'package:TopsOJ/main_page/ranking_page.dart';
 import 'package:TopsOJ/login_page.dart';
-import 'package:TopsOJ/2025_annual_wrap.dart' as wrap2025;
+import 'package:TopsOJ/2025_annual_wrap/annual_wrap_page.dart' as wrap2025;
 import 'package:TopsOJ/bluetooth_compete.dart';
 import 'package:TopsOJ/problems_page.dart';
 import 'package:TopsOJ/main_page/home_page.dart';
