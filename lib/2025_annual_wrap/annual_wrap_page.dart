@@ -143,7 +143,7 @@ class AnnualReportPage extends StatefulWidget {
 class _AnnualReportPageState extends State<AnnualReportPage> with TickerProviderStateMixin {
   late PageController _pageController;
   late AnimationController _animationController;
-  double _scrollOffset = 0.0;
+  double _pageProgress = 0.0;
   Future<Map<String, dynamic>?>? _dataFuture;
 
   @override
@@ -151,9 +151,14 @@ class _AnnualReportPageState extends State<AnnualReportPage> with TickerProvider
     super.initState();
     _pageController = PageController();
     _pageController.addListener(() {
-      setState(() {
-        _scrollOffset = _pageController.offset;
-      });
+      if (_pageController.hasClients && _pageController.position.haveDimensions) {
+        final nextPage = _pageController.page ?? 0.0;
+        if (nextPage != _pageProgress) {
+          setState(() {
+            _pageProgress = nextPage;
+          });
+        }
+      }
     });
     _animationController = AnimationController(
       vsync: this,
@@ -251,10 +256,15 @@ class _AnnualReportPageState extends State<AnnualReportPage> with TickerProvider
                   );
                 } else {
                   final reportData = AnnualReportData.fromJson(data);
+                  final screenHeight = MediaQuery.sizeOf(context).height;
                   final backgroundPainter = BackgroundPainter(
                     animation: _animationController,
-                    scrollOffset: _scrollOffset,
+                    scrollOffset: _pageProgress * screenHeight,
                   );
+
+                  const int totalPages = 8;
+                  final double clampedProgress =
+                      _pageProgress.clamp(0.0, (totalPages - 1).toDouble());
 
                   content = LiquidGlassScope(
                     key: const ValueKey('report'),
@@ -265,19 +275,132 @@ class _AnnualReportPageState extends State<AnnualReportPage> with TickerProvider
                         Positioned.fill(
                           child: CustomPaint(painter: backgroundPainter),
                         ),
-                        PageView(
-                          controller: _pageController,
-                          scrollDirection: Axis.vertical,
-                          children: [
-                            HeroPage(reportData: reportData),
-                            SolverPersonaPage(reportData: reportData),
-                            TopPercentilePage(reportData: reportData),
-                            MostAttemptedPage(reportData: reportData),
-                            RatingHighsPage(reportData: reportData),
-                            ContestHighlightsPage(reportData: reportData),
-                            TimelinePage(reportData: reportData),
-                            SummaryPage(reportData: reportData),
-                          ],
+                        // No outer full-screen LiquidGlassContainer so each inner card
+                        // showcases crisp Liquid Glass refraction directly over the background.
+                        Positioned.fill(
+                          child: SafeArea(
+                            minimum: const EdgeInsets.all(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final pageHeight = constraints.maxHeight;
+                                  return PageView.builder(
+                                    controller: _pageController,
+                                    scrollDirection: Axis.vertical,
+                                    physics: const PageScrollPhysics(
+                                      parent: ClampingScrollPhysics(),
+                                    ),
+                                    clipBehavior: Clip.none,
+                                    itemCount: totalPages,
+                                    itemBuilder: (context, index) {
+                                      // Disable overscroll animation above first page & below last page
+                                      final bool lockedAtTop =
+                                          index == 0 && _pageProgress <= 0.0;
+                                      final bool lockedAtBottom =
+                                          index == totalPages - 1 &&
+                                              _pageProgress >= totalPages - 1;
+
+                                      final double rawDelta =
+                                          (lockedAtTop || lockedAtBottom)
+                                              ? 0.0
+                                              : (_pageProgress - index);
+                                      final double delta =
+                                          (lockedAtTop || lockedAtBottom)
+                                              ? 0.0
+                                              : (clampedProgress - index);
+
+                                      final double enter;
+                                      final double exit;
+                                      final double opacity;
+
+                                      if (delta >= 0.0) {
+                                        // Settled (delta == 0) or exiting first:
+                                        // easeOutCubic makes motion immediately visible from first drag pixel
+                                        final double exitT =
+                                            (delta / 0.55).clamp(0.0, 1.0);
+                                        exit = Curves.easeOutCubic.transform(exitT);
+                                        enter = 1.0;
+                                        opacity = (1.0 -
+                                                Curves.easeOutQuad.transform(exitT))
+                                            .clamp(0.0, 1.0);
+                                      } else {
+                                        // Entering second after previous page exits:
+                                        // fast fade-in + linear enter (single easeOut inside subpage)
+                                        final double rawEnter =
+                                            (1.0 + delta).clamp(0.0, 1.0);
+                                        enter = ((rawEnter - 0.34) / 0.66)
+                                            .clamp(0.0, 1.0);
+                                        exit = 0.0;
+                                        final double fadeT =
+                                            ((rawEnter - 0.32) / 0.32)
+                                                .clamp(0.0, 1.0);
+                                        opacity =
+                                            Curves.easeOutCubic.transform(fadeT);
+                                      }
+
+                                      final Widget pageWidget = switch (index) {
+                                        0 => HeroPage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                        1 => SolverPersonaPage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                        2 => TopPercentilePage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                        3 => MostAttemptedPage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                        4 => RatingHighsPage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                        5 => ContestHighlightsPage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                        6 => TimelinePage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                        _ => SummaryPage(
+                                            reportData: reportData,
+                                            enter: enter,
+                                            exit: exit,
+                                          ),
+                                      };
+
+                                      return Transform.translate(
+                                        offset: Offset(0, rawDelta * pageHeight),
+                                        child: IgnorePointer(
+                                          ignoring: delta.abs() > 0.45,
+                                          child: Opacity(
+                                            opacity: opacity.clamp(0.0, 1.0),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(24),
+                                              child: pageWidget,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),

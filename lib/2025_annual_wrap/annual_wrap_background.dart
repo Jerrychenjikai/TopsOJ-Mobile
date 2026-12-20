@@ -175,11 +175,12 @@ class BackgroundPainter extends CustomPainter {
       final double parallaxY;
 
       if (delta >= 0.0) {
-        // Settled (delta == 0) or exiting toward next page
+        // Settled (delta == 0) or exiting toward next page:
+        // easeOutCubic responds immediately from the very beginning of the drag
         final double exitT = (delta / exitEnd).clamp(0.0, 1.0);
-        alpha = 1.0 - _smoothstep(exitT);
+        alpha = (1.0 - _easeOutCubic(exitT)).clamp(0.0, 1.0);
         enter = 1.0;
-        exit = _easeInOutCubic(exitT);
+        exit = _easeOutCubic(exitT);
         parallaxY = -exit * size.height * 0.10;
       } else {
         // Entering from previous page (rawEnter: 0.0 -> 1.0)
@@ -189,7 +190,7 @@ class BackgroundPainter extends CustomPainter {
                 .clamp(0.0, 1.0);
         final double enterT =
             ((rawEnter - enterStart) / (1.0 - enterStart)).clamp(0.0, 1.0);
-        alpha = _smoothstep(fadeT);
+        alpha = _easeOutCubic(fadeT);
         enter = _easeOutCubic(enterT);
         exit = 0.0;
         parallaxY = (1.0 - enter) * size.height * 0.10;
@@ -1709,11 +1710,6 @@ class BackgroundPainter extends CustomPainter {
   static double _easeInCubic(double t) {
     final double x = t.clamp(0.0, 1.0);
     return x * x * x;
-  }
-
-  static double _easeInOutCubic(double t) {
-    final double x = t.clamp(0.0, 1.0);
-    return x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2;
   }
 
   static List<double> _computeCumulativeLengths(List<Offset> points) {
