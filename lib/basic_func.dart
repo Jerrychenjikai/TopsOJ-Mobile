@@ -142,19 +142,39 @@ Future<Map<String, dynamic>> login(String username, String password) async {
   }
 }
 
-Future<Map<String, dynamic>> fetchFilterProblems(String? title, String? solved, String? page, String? maxPoints, String? minPoints) async {
+Future<Map<String, dynamic>> fetchFilterProblems(
+  String? title,
+  String? solved,
+  String? page,
+  String? maxPoints,
+  String? minPoints, {
+  String? category,
+  String? order,
+  bool silly = false,
+  bool bookmarked = false,
+}) async {
   var url = Uri.parse('https://topsoj.com/api/problems');
   SharedPreferences prefs = await SharedPreferences.getInstance();
   String? apiKey = prefs.getString('apiKey');
 
   var headers = {'Authorization': 'Bearer $apiKey'};
-  var response = await http.post(url, headers: headers, body: {
-    'page': page ?? '0',
+  final Map<String, String> body = {
+    'page': page ?? '1',
     'title': title ?? '',
     'solved': solved ?? 'none',
     'maxPoints': maxPoints ?? '10',
     'minPoints': minPoints ?? '1',
-  });
+    'silly': silly ? 'true' : 'false',
+    'bookmarked': bookmarked ? 'true' : 'false',
+  };
+  if (category != null && category.isNotEmpty) {
+    body['category'] = category;
+  }
+  if (order != null && order.isNotEmpty) {
+    body['order'] = order;
+  }
+
+  var response = await http.post(url, headers: headers, body: body);
   var jsonData = jsonDecode(response.body);
   jsonData['statusCode'] = response.statusCode;
   

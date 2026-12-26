@@ -34,8 +34,8 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdkVersion(24)
         targetSdkVersion(36)
-        versionCode = 25
-        versionName = "1.1.3"
+        versionCode = 26
+        versionName = "1.1.6"
     }
     
     signingConfigs {

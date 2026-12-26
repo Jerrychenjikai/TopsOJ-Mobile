@@ -155,7 +155,7 @@ class HomePage extends ConsumerWidget {
                               onPressed: () {
                                 ref.read(mainPageProvider.notifier).update((state) => state.copyWith(
                                   index: 1,
-                                  search: cat,
+                                  problem_category: cat,
                                 ));
                               },
                               child: Text(cat),
@@ -183,7 +183,7 @@ class HomePage extends ConsumerWidget {
                               onPressed: () {
                                 ref.read(mainPageProvider.notifier).update((state) => state.copyWith(
                                   index: 1,
-                                  search: cat,
+                                  problem_category: cat,
                                 ));
                               },
                               child: Text(cat),
@@ -215,7 +215,7 @@ class HomePage extends ConsumerWidget {
                             onPressed: () {
                               ref.read(mainPageProvider.notifier).update((state) => state.copyWith(
                                 index: 1,
-                                search: "potd",
+                                problem_category: "Problem of the Day",
                               ));
                             },
                             child: const Text('View earlier POTDs on site', style: TextStyle(fontWeight: FontWeight.bold)),

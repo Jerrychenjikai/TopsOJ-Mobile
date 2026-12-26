@@ -13,7 +13,7 @@ import 'annual_wrap_subpages.dart';
 
 // Assume the base URL for API, replace with actual domain
 const String baseUrl = 'https://topsoj.com'; // Replace with actual domain
-const int reportYear = 2025; // Or get from context, here hardcoded as example
+const int reportYear = 2026; // Or get from context, here hardcoded as example
 String username = 'YourUsername'; // Replace with actual session username
 const bool isPreview = false; // Set based on context
 

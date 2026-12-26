@@ -8,7 +8,7 @@ import 'package:TopsOJ/cached_problem_page.dart';
 import 'package:TopsOJ/basic_func.dart';
 import 'package:TopsOJ/main_page/ranking_page.dart';
 import 'package:TopsOJ/login_page.dart';
-import 'package:TopsOJ/2025_annual_wrap/annual_wrap_page.dart' as wrap2025;
+import 'package:TopsOJ/2026_annual_wrap/annual_wrap_page.dart' as wrap2026;
 import 'package:TopsOJ/bluetooth_compete.dart';
 import 'package:TopsOJ/problems_page.dart';
 import 'package:TopsOJ/main_page/home_page.dart';
@@ -325,6 +325,7 @@ class _MainPageState extends ConsumerState<MainPage> {
                   ref.read(mainPageProvider.notifier).update((state) => (
                     index: index,
                     search: null,
+                    problem_category: null,
                     ranking_category: null,
                   ));
                   // 待新页面在 IndexedStack 中绘制完成后更新液态玻璃折射纹理
@@ -406,7 +407,7 @@ class _MainPageState extends ConsumerState<MainPage> {
         SpeedDialChild(
           elevation: 0,
           backgroundColor: Colors.transparent,
-          label: '2025 Wrap',
+          label: '2026 Wrap',
           labelBackgroundColor: Colors.white.withOpacity(0.75),
           labelStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
           child: LiquidGlassContainer(
@@ -419,7 +420,7 @@ class _MainPageState extends ConsumerState<MainPage> {
           ),
           onTap: () {
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => wrap2025.AnnualReportPage()),
+              MaterialPageRoute(builder: (_) => wrap2026.AnnualReportPage()),
             );
           },
         ),
